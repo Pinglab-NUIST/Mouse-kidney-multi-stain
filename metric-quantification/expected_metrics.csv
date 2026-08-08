@@ -1,0 +1,6 @@
+metric_id,metric_key,metric_name,numerator_pixels,weighted_numerator_pixels,denominator_pixels,value,percent,reported_rounded_6
+1,acute_tubular_injury,Acute tubular injury (PAS),16533,16533.0,6157636,0.002684958968019545,0.2684958968019545,0.002685
+2,chronic_tubular_atrophy,Chronic tubular atrophy (PAS),728528,728528.0,6157636,0.11831293697776224,11.831293697776223,0.118313
+3,interstitial_fibrosis,"Interstitial fibrosis (Masson, severity weighted)",1609452,787875.25,6929161,0.11370427819471939,11.37042781947194,0.113704
+4,inflammation_within_fibrosis,Inflammation within fibrosis (H&E and Masson),741793,741793.0,7130128,0.1040364212255376,10.40364212255376,0.104036
+5,interstitial_inflammation,Interstitial inflammation (H&E),1617586,1617586.0,6651455,0.24319280518322683,24.31928051832268,0.243193

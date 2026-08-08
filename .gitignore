@@ -3,3 +3,6 @@ __pycache__/
 *.py[cod]
 outputs/
 example_rgb.png
+registered_masks/
+metric_outputs/
+metric-quantification/calculated_metrics.csv

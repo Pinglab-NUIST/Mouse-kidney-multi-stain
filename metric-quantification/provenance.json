@@ -1,0 +1,73 @@
+{
+  "case_id": "PAS-5FCl-55",
+  "analysis_definition": "final 2025-11-07 metric implementation",
+  "reference_grid": {
+    "stain": "PAS",
+    "width": 4002,
+    "height": 4772
+  },
+  "registered_images": [
+    {
+      "stain": "HE",
+      "original_filename": "HE-5FCl-55_x_8500_y_7934_to_PAS-5FCl-55_x_50235_y_8671.jpg",
+      "published_path": "images/he_registered.jpg",
+      "width": 16010,
+      "height": 19089,
+      "bytes": 39463747,
+      "sha256": "839f7daedb896f295d982f5e3554ac9f24dc2ffe42e14c25394904e55ae597aa",
+      "transform": "byte-for-byte copy"
+    },
+    {
+      "stain": "PAS",
+      "original_filename": "PAS-5FCl-55_x_50235_y_8671.jpg",
+      "published_path": "images/pas_registered.jpg",
+      "width": 16010,
+      "height": 19089,
+      "bytes": 41568704,
+      "sha256": "2b0a59e7d42b8d6d5110283358ab5f60f7a20ac70bc7ca8d3b485aa94872883b",
+      "transform": "byte-for-byte copy"
+    },
+    {
+      "stain": "Masson",
+      "original_filename": "MASSON-5FCl-55_x_116238_y_40103_to_PAS-5FCl-55_x_50235_y_8671.jpg",
+      "published_path": "images/masson_registered.jpg",
+      "width": 16010,
+      "height": 19089,
+      "bytes": 44314123,
+      "sha256": "d33ce5baf0f7d8549f97b6a553414cef71489bd46e687468d6006f1bccb68a9f",
+      "transform": "byte-for-byte copy"
+    }
+  ],
+  "registered_masks": [
+    {
+      "stain": "HE",
+      "original_filename": "HE-5FCl-55_x_8500_y_7934_to_PAS-5FCl-55_x_50235_y_8671_mask.tif",
+      "source_bytes": 3021872,
+      "source_sha256": "e79a4f5447f4f6213fade19793e088e28e0ea7ba60383a26254a20bbfb468fb6",
+      "published_path": "masks/he_mask.png",
+      "published_bytes": 117196,
+      "published_sha256": "4dc6124bc5fbeae564a6d5402c6c4abecd782154c661df218fa73feb517d3a7b",
+      "transform": "read the full 16010 x 19089 label plane, resize to the 4002 x 4772 PAS grid with Pillow nearest-neighbor interpolation, then save as lossless single-channel PNG"
+    },
+    {
+      "stain": "PAS",
+      "original_filename": "PAS-5FCl-55_x_50235_y_8671_mask.tif",
+      "source_bytes": 557500,
+      "source_sha256": "5f06a961e02884cbe888361053eb59dc07914970ee8b44163c92d60a85eb14b3",
+      "published_path": "masks/pas_mask.png",
+      "published_bytes": 186215,
+      "published_sha256": "598d8b18f1ce06249288586f926c104c0b28784068f0897dde453371e5ddd423",
+      "transform": "preserve the 4002 x 4772 label plane and save as lossless single-channel PNG"
+    },
+    {
+      "stain": "Masson",
+      "original_filename": "MASSON-5FCl-55_x_116238_y_40103_to_PAS-5FCl-55_x_50235_y_8671_mask.tif",
+      "source_bytes": 3894700,
+      "source_sha256": "e4b55282a4e0d95a4c5c83eab9685a1ce353289046e0ea1c9f212a9a9e8eccc9",
+      "published_path": "masks/masson_mask.png",
+      "published_bytes": 222481,
+      "published_sha256": "7f181f11cc9cdf55eb6b479d7e6ba1916bf738f0a9c5ee22d6a06fddb1369d35",
+      "transform": "read the full 16010 x 19089 label plane, resize to the 4002 x 4772 PAS grid with Pillow nearest-neighbor interpolation, then save as lossless single-channel PNG"
+    }
+  ]
+}

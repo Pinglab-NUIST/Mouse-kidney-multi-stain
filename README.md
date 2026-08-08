@@ -1,5 +1,7 @@
 # Mouse Kidney Multi-stain Segmentation
 
+This is the code and model repository for the manuscript **“An automatic framework for quantitative assessment of tubulointerstitial lesions”**, currently under review.
+
 Standalone PyTorch inference for six semantic-segmentation models used in the main 2025 mouse-kidney analysis across H&E, PAS, and Masson stains.
 
 > **Release scope:** this repository contains the **six main-analysis models** (three stains × two tasks). It does **not** contain the 30 checkpoints generated later for five-fold cross-validation.
@@ -110,6 +112,84 @@ The saved label IDs are **one-based**, matching the original analysis pipeline. 
 | 5 | LymphaticVessel | 11 | TubularAtrophy |
 | 6 | NonspecificFibrosis |  |  |
 
+## Metrics from registered masks
+
+The public metric example starts **after** biopsy/section extraction, whole-slide inference, postprocessing, and cross-stain registration. Given three registered, postprocessed label masks, `calculate_metrics.py` reproduces the five ratios used in the final 2025-11-07 analysis.
+
+![Registered masks to reported metrics](docs/metric_workflow.svg)
+
+### Reproducible real-case example
+
+[`metric-quantification/`](metric-quantification/) contains a complete example from case `PAS-5FCl-55`: the three full-resolution registered JPGs, three lossless registered label PNGs on the PAS reference grid, a minimal standalone calculation script, file provenance, and expected output. It requires only NumPy and Pillow and reproduces all five reported values directly from the included masks.
+
+![Registered images and segmentation masks used by the example](metric-quantification/preview.jpg)
+
+```bash
+cd metric-quantification
+python calculate_metrics.py
+```
+
+The script writes `calculated_metrics.csv` and verifies it against the committed `expected_metrics.csv`. See the [example README](metric-quantification/README.md) for the exact formulas, label contract, transformations, and the historical Metric 4 implementation detail required for numerical fidelity.
+
+### Batch calculation for additional cases
+
+Organize inputs as one folder per case:
+
+```text
+registered_masks/
+├── case_001/
+│   ├── HE_mask.tif
+│   ├── PAS_mask.tif
+│   └── MASSON_mask.tif
+└── case_002/
+    ├── HE_mask.tif
+    ├── PAS_mask.tif
+    └── MASSON_mask.tif
+```
+
+The filenames and folders are configuration variables at the top of `calculate_metrics.py`. Run:
+
+```bash
+python calculate_metrics.py
+```
+
+Two files are written:
+
+- `metric_outputs/metrics_wide.csv`: one row per case with all five ratios and percentages;
+- `metric_outputs/metrics_long.csv`: an audit table retaining numerator pixels, weighted numerator pixels, denominator pixels, value, percentage, and the exact formula.
+
+Existing results are not overwritten unless `OVERWRITE=True` is set explicitly.
+
+### Required postprocessed label mapping
+
+The metric script does not accept the two raw model outputs independently. It expects the final fused masks in which component predictions are retained in cortex and medulla/background are appended:
+
+| Stain | Component labels | Medulla | Background | Registration reference |
+|---|---:|---:|---:|---|
+| H&E | 1–6 | 7 | 8 | mapped to PAS |
+| PAS | 1–9 | 10 | 11 | reference |
+| Masson | 1–11 | 12 | 13 | mapped to PAS |
+
+Label `0` is allowed outside valid registered support. Unexpected label values cause the script to stop. PAS defines the reference pixel grid and the common cortex (`PAS in {1..9}`). If H&E or Masson has a different raster size, it is resized to the PAS shape with nearest-neighbor interpolation, matching the original analysis. This size adjustment is not a substitute for spatial registration.
+
+### Reported metric definitions
+
+| ID | Output key | Numerator | Denominator |
+|---:|---|---|---|
+| 1 | `acute_tubular_injury` | `PAS == 4` | `PAS in {1,2,3,4}` |
+| 2 | `chronic_tubular_atrophy` | `PAS == 3` | `PAS in {1,2,3,4}` |
+| 3 | `interstitial_fibrosis` | `0.25×Masson 7 + 0.50×Masson 8 + 0.75×Masson 9`, each intersected with PAS cortex | `Masson in {1..11}` intersected with PAS cortex |
+| 4 | `inflammation_within_fibrosis` | `(H&E == 2) ∩ (Masson in {7,8,9})` | PAS cortex (`PAS in {1..9}`) |
+| 5 | `interstitial_inflammation` | `(H&E == 2) ∩ PAS cortex` | `(H&E in {1..6}) ∩ PAS cortex` |
+
+Metric 4 deliberately preserves the reported implementation: the registered H&E/Masson numerator is divided by PAS cortex but is not clipped a second time by the PAS cortex mask. This small historical detail is stated explicitly because changing it changes the reported value. The calculation uses pixel ratios on one reference grid; multiplying all counts by the common pixel area would cancel from each ratio.
+
+Run the formula tests with:
+
+```bash
+python -m unittest discover -s tests -v
+```
+
 ## Model and preprocessing details
 
 - Encoder: torchvision VGG16 initialized from ImageNet-1K V1 during training.
@@ -147,10 +227,21 @@ The later slide-level five-fold cross-validation was an internal validation expe
 ├── model.py                 # standalone VGG16-UNet
 ├── model_registry.py        # model paths, classes, colors, scales, checksums
 ├── predict_rgb.py           # minimal one-image inference
+├── calculate_metrics.py     # registered masks -> five reported metrics
 ├── verify_models.py         # integrity and strict-load check
 ├── requirements.txt
 ├── docs/
-│   └── inference_workflow.svg
+│   ├── inference_workflow.svg
+│   └── metric_workflow.svg
+├── tests/
+│   └── test_calculate_metrics.py
+├── metric-quantification/     # real registered images/masks and exact example output
+│   ├── calculate_metrics.py
+│   ├── expected_metrics.csv
+│   ├── provenance.json
+│   ├── preview.jpg
+│   ├── images/
+│   └── masks/
 └── models/
     ├── model_manifest.json
     └── *.pth                # six main models (Git LFS)
@@ -158,7 +249,7 @@ The later slide-level five-fold cross-validation was an internal validation expe
 
 ## 中文快速说明
 
-本仓库发布的是 2025 年正式分析使用的 6 个主模型，不是后来五折交叉验证生成的 30 个模型。运行前请根据任务保证输入图像分辨率正确：大体分区模型使用 2.0 µm/pixel，组织成分模型使用 1.0 µm/pixel。修改 `predict_rgb.py` 顶部的模型名、输入图片和输出目录后，直接运行 `python predict_rgb.py` 即可。
+本仓库是论文《An automatic framework for quantitative assessment of tubulointerstitial lesions》（under review）的代码与模型仓库，发布的是 2025 年正式分析使用的 6 个主模型，不是后来五折交叉验证生成的 30 个模型。运行前请根据任务保证输入图像分辨率正确：大体分区模型使用 2.0 µm/pixel，组织成分模型使用 1.0 µm/pixel。修改 `predict_rgb.py` 顶部的模型名、输入图片和输出目录后，直接运行 `python predict_rgb.py` 即可。对于指标复现，`metric-quantification/` 已包含一个真实病例的原始配准 JPG、无损分割 PNG、最小计算脚本和预期结果；批量处理其他已融合和配准的 H&E、PAS、Masson 标签掩膜时，可按上述目录结构运行根目录的 `calculate_metrics.py`。
 
 ## Before public release
 
