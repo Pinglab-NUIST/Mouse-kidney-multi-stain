@@ -1,0 +1,62 @@
+{
+  "format_version": 1,
+  "architecture": "VGG16-UNet",
+  "checkpoint_format": "PyTorch state_dict",
+  "label_ids": "one-based",
+  "models": {
+    "he_bg_cor_med": {
+      "file": "he_bg_cor_med.pth",
+      "bytes": 65074726,
+      "sha256": "7a65028d01dd503375f8e6f3db77a2cd644597c5a8a8fb6daf3e7d72950634ee",
+      "stain": "H&E",
+      "task": "gross compartments",
+      "microns_per_pixel": 2.0,
+      "classes": ["Background", "Medulla", "Cortex"]
+    },
+    "he_components": {
+      "file": "he_components.pth",
+      "bytes": 65077798,
+      "sha256": "7a26cb2c1f15cfb08e974aef8de03096152f6c7d567ce451d2d729dd151654f8",
+      "stain": "H&E",
+      "task": "tissue components",
+      "microns_per_pixel": 1.0,
+      "classes": ["NormalTubule", "Inflammation", "Glomerulus", "Artery", "Vein", "LymphaticVessel"]
+    },
+    "pas_bg_cor_med": {
+      "file": "pas_bg_cor_med.pth",
+      "bytes": 65074726,
+      "sha256": "a92a11edc3fef0be4e97359201b8cfc0b699c3da5543dca1a77baed513f10b4e",
+      "stain": "PAS",
+      "task": "gross compartments",
+      "microns_per_pixel": 2.0,
+      "classes": ["Background", "Medulla", "Cortex"]
+    },
+    "pas_components": {
+      "file": "pas_components.pth",
+      "bytes": 65080870,
+      "sha256": "afc5b3a8aefd79bd88f9a2c86ecdfcc612b4c641d688fffa5f9bd58820f4c5ac",
+      "stain": "PAS",
+      "task": "tissue components",
+      "microns_per_pixel": 1.0,
+      "classes": ["ProximalTubule", "DistalTubule", "TubularAtrophy", "AcuteInjury", "Glomerulus", "Artery", "Vein", "Fibrosis", "InflammatoryInfiltration"]
+    },
+    "masson_bg_cor_med": {
+      "file": "masson_bg_cor_med.pth",
+      "bytes": 65074726,
+      "sha256": "71451975aa769ae89c5daac12b337ee6309c702b4ff58e7c47fb6632967f2717",
+      "stain": "Masson",
+      "task": "gross compartments",
+      "microns_per_pixel": 2.0,
+      "classes": ["Background", "Medulla", "Cortex"]
+    },
+    "masson_components": {
+      "file": "masson_components.pth",
+      "bytes": 65082918,
+      "sha256": "f3947cd20b22c2c5f533655fb6b268288462e116e3ba72ef355fe185b2852ee2",
+      "stain": "Masson",
+      "task": "tissue components",
+      "microns_per_pixel": 1.0,
+      "classes": ["NormalTubule", "Glomerulus", "Artery", "Vein", "LymphaticVessel", "NonspecificFibrosis", "Fiber+", "Fiber++", "Fiber+++", "Fiber++++", "TubularAtrophy"]
+    }
+  }
+}
