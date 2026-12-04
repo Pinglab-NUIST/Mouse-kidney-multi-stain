@@ -1,4 +1,4 @@
-"""Reproduce the five reported metrics for the included registered-mask example."""
+"""Calculate the manuscript indices for the registered-mask example."""
 
 import csv
 from pathlib import Path
@@ -76,75 +76,46 @@ def calculate_metrics(he, pas, masson):
         )
 
     pas_cortex = (pas >= 1) & (pas <= 9)
-    pas_tubules = (pas >= 1) & (pas <= 4)
-
+    cortical_tubule_pixels = np.count_nonzero((pas >= 1) & (pas <= 4))
+    cortex_pixels = np.count_nonzero(pas_cortex)
     acute_injury = np.count_nonzero(pas == 4)
     tubular_atrophy = np.count_nonzero(pas == 3)
-    cortical_tubules = np.count_nonzero(pas_tubules)
 
-    fiber_plus = np.count_nonzero((masson == 7) & pas_cortex)
-    fiber_double_plus = np.count_nonzero((masson == 8) & pas_cortex)
-    fiber_triple_plus = np.count_nonzero((masson == 9) & pas_cortex)
-    fibrosis_pixels = fiber_plus + fiber_double_plus + fiber_triple_plus
-    weighted_fibrosis = (
-        0.25 * fiber_plus + 0.50 * fiber_double_plus + 0.75 * fiber_triple_plus
-    )
-    masson_components_in_cortex = np.count_nonzero(
-        (masson >= 1) & (masson <= 11) & pas_cortex
-    )
+    mild = np.count_nonzero((masson == 7) & pas_cortex)
+    moderate = np.count_nonzero((masson == 8) & pas_cortex)
+    severe = np.count_nonzero((masson == 9) & pas_cortex)
+    weighted_fibrosis = 0.25 * mild + 0.50 * moderate + 0.75 * severe
 
-    # This numerator intentionally follows the reported implementation exactly:
-    # it was not clipped a second time by PAS cortex.
-    inflammation_within_fibrosis = np.count_nonzero(
-        (he == 2) & (masson >= 7) & (masson <= 9)
-    )
-    pas_cortex_pixels = np.count_nonzero(pas_cortex)
-
-    he_inflammation_in_cortex = np.count_nonzero((he == 2) & pas_cortex)
-    he_components_in_cortex = np.count_nonzero(
-        (he >= 1) & (he <= 6) & pas_cortex
-    )
+    cortical_inflammation = (he == 2) & pas_cortex
+    total = np.count_nonzero(cortical_inflammation)
+    within = np.count_nonzero(cortical_inflammation & (masson >= 7) & (masson <= 9))
+    # Subtract counts before division to retain an exact spatial partition.
+    outside = total - within
 
     return [
         make_metric(
-            1,
-            "acute_tubular_injury",
-            "Acute tubular injury (PAS)",
-            acute_injury,
-            acute_injury,
-            cortical_tubules,
+            1, "acute_tubular_injury", "Acute tubular injury (PAS)",
+            acute_injury, acute_injury, cortical_tubule_pixels,
         ),
         make_metric(
-            2,
-            "chronic_tubular_atrophy",
-            "Chronic tubular atrophy (PAS)",
-            tubular_atrophy,
-            tubular_atrophy,
-            cortical_tubules,
+            2, "chronic_tubular_atrophy", "Chronic tubular atrophy (PAS)",
+            tubular_atrophy, tubular_atrophy, cortical_tubule_pixels,
         ),
         make_metric(
-            3,
-            "interstitial_fibrosis",
-            "Interstitial fibrosis (Masson, severity weighted)",
-            fibrosis_pixels,
-            weighted_fibrosis,
-            masson_components_in_cortex,
+            3, "interstitial_fibrosis", "Interstitial fibrosis (Masson, severity weighted)",
+            mild + moderate + severe, weighted_fibrosis, cortex_pixels,
         ),
         make_metric(
-            4,
-            "inflammation_within_fibrosis",
-            "Inflammation within fibrosis (H&E and Masson)",
-            inflammation_within_fibrosis,
-            inflammation_within_fibrosis,
-            pas_cortex_pixels,
+            4, "inflammation_within_fibrosis", "Inflammation within fibrosis (H&E and Masson)",
+            within, within, cortex_pixels,
         ),
         make_metric(
-            5,
-            "interstitial_inflammation",
-            "Interstitial inflammation (H&E)",
-            he_inflammation_in_cortex,
-            he_inflammation_in_cortex,
-            he_components_in_cortex,
+            5, "interstitial_inflammation", "Interstitial inflammation (H&E)",
+            total, total, cortex_pixels,
+        ),
+        make_metric(
+            6, "inflammation_outside_fibrosis", "Inflammation outside fibrosis (H&E and Masson)",
+            outside, outside, cortex_pixels,
         ),
     ]
 
@@ -158,7 +129,8 @@ def verify_expected(rows):
         raise AssertionError("The calculated and expected metric counts differ")
 
     for calculated, expected in zip(rows, expected_rows):
-        if calculated["metric_key"] != expected["metric_key"]:
+        if (calculated["metric_id"] != int(expected["metric_id"])
+                or calculated["metric_key"] != expected["metric_key"]):
             raise AssertionError("The calculated and expected metric order differs")
         for field in ("numerator_pixels", "denominator_pixels"):
             if int(calculated[field]) != int(expected[field]):
@@ -181,6 +153,9 @@ def verify_expected(rows):
             atol=1e-15,
         ):
             raise AssertionError(f"{calculated['metric_key']}: value does not match")
+        if (not np.isclose(calculated["percent"], float(expected["percent"]), rtol=0, atol=1e-12)
+                or calculated["reported_rounded_6"] != expected["reported_rounded_6"]):
+            raise AssertionError(f"{calculated['metric_key']}: displayed result does not match")
 
 
 def write_results(rows, output_path=OUTPUT_PATH, overwrite=OVERWRITE):
@@ -203,7 +178,7 @@ def main(output_path=OUTPUT_PATH, overwrite=OVERWRITE):
     verify_expected(rows)
     write_results(rows, output_path=output_path, overwrite=overwrite)
 
-    print("All five values match expected_metrics.csv.")
+    print("All six values match expected_metrics.csv.")
     print(f"Wrote: {output_path}")
     for row in rows:
         print(

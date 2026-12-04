@@ -1,6 +1,7 @@
 {
   "case_id": "PAS-5FCl-55",
-  "analysis_definition": "final 2025-11-07 metric implementation",
+  "analysis_definition": "Recalculated from the supplied registered masks using the six lesion-index equations in the manuscript proof (10.1186/s12882-026-05536-2, pp. 5-6). Total cortical area is the PAS reference cortex, labels 1-9.",
+  "previous_example_revision": "083561d41ad82bb5c0352f2d70b70ed59f4da7b0",
   "reference_grid": {
     "stain": "PAS",
     "width": 4002,

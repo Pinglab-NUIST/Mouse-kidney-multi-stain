@@ -1,4 +1,4 @@
-"""Calculate the five reported injury metrics from registered label masks."""
+"""Calculate six tubulointerstitial lesion indices from registered label masks."""
 
 import csv
 import gc
@@ -101,105 +101,63 @@ def make_metric(metric_id, key, name, numerator_pixels, weighted_numerator_pixel
 
 
 def calculate_reported_metrics(he_mask, pas_mask, masson_mask):
-    """Return the five metrics used in the final 2025-11-07 analysis."""
+    """Apply the manuscript equations on the PAS reference cortex."""
     if not (he_mask.shape == pas_mask.shape == masson_mask.shape):
         raise ValueError(
             f"Masks must share one pixel grid: HE={he_mask.shape}, "
             f"PAS={pas_mask.shape}, MASSON={masson_mask.shape}"
         )
 
-    # PAS labels 1-9 are component labels inside the PAS-defined cortex.
     pas_cortex = (pas_mask >= 1) & (pas_mask <= 9)
-    pas_tubules = (pas_mask >= 1) & (pas_mask <= 4)
+    cortical_tubule_pixels = np.count_nonzero((pas_mask >= 1) & (pas_mask <= 4))
+    cortex_pixels = np.count_nonzero(pas_cortex)
+    acute_injury = np.count_nonzero(pas_mask == 4)
+    tubular_atrophy = np.count_nonzero(pas_mask == 3)
 
-    # Metric 1: PAS AcuteInjury / PAS cortical tubules.
-    acute_injury = pas_mask == 4
-    metric_1 = make_metric(
-        1,
-        "acute_tubular_injury",
-        "Acute tubular injury (PAS)",
-        np.count_nonzero(acute_injury),
-        np.count_nonzero(acute_injury),
-        np.count_nonzero(pas_tubules),
-        "count(PAS==4) / count(PAS in {1,2,3,4})",
-    )
+    mild = np.count_nonzero((masson_mask == 7) & pas_cortex)
+    moderate = np.count_nonzero((masson_mask == 8) & pas_cortex)
+    severe = np.count_nonzero((masson_mask == 9) & pas_cortex)
+    weighted_fibrosis = 0.25 * mild + 0.50 * moderate + 0.75 * severe
 
-    # Metric 2: PAS TubularAtrophy / PAS cortical tubules.
-    tubular_atrophy = pas_mask == 3
-    metric_2 = make_metric(
-        2,
-        "chronic_tubular_atrophy",
-        "Chronic tubular atrophy (PAS)",
-        np.count_nonzero(tubular_atrophy),
-        np.count_nonzero(tubular_atrophy),
-        np.count_nonzero(pas_tubules),
-        "count(PAS==3) / count(PAS in {1,2,3,4})",
-    )
+    cortical_inflammation = (he_mask == 2) & pas_cortex
+    total = np.count_nonzero(cortical_inflammation)
+    within = np.count_nonzero(cortical_inflammation & (masson_mask >= 7) & (masson_mask <= 9))
+    # Subtract counts before division to retain an exact spatial partition.
+    outside = total - within
 
-    # Metric 3: severity-weighted Masson fibrosis inside the PAS cortex.
-    fiber_plus = (masson_mask == 7) & pas_cortex
-    fiber_double_plus = (masson_mask == 8) & pas_cortex
-    fiber_triple_plus = (masson_mask == 9) & pas_cortex
-    masson_components_in_pas_cortex = (
-        (masson_mask >= 1) & (masson_mask <= 11) & pas_cortex
-    )
-    fibrosis_pixels = (
-        np.count_nonzero(fiber_plus)
-        + np.count_nonzero(fiber_double_plus)
-        + np.count_nonzero(fiber_triple_plus)
-    )
-    weighted_fibrosis_pixels = (
-        0.25 * np.count_nonzero(fiber_plus)
-        + 0.50 * np.count_nonzero(fiber_double_plus)
-        + 0.75 * np.count_nonzero(fiber_triple_plus)
-    )
-    metric_3 = make_metric(
-        3,
-        "interstitial_fibrosis",
-        "Interstitial fibrosis (Masson, severity weighted)",
-        fibrosis_pixels,
-        weighted_fibrosis_pixels,
-        np.count_nonzero(masson_components_in_pas_cortex),
-        "(0.25*count(MASSON==7 & PAS_cortex) + "
-        "0.50*count(MASSON==8 & PAS_cortex) + "
-        "0.75*count(MASSON==9 & PAS_cortex)) / "
-        "count(MASSON in {1..11} & PAS_cortex)",
-    )
-
-    # Metric 4 exactly reproduces the reported 2025-11-07 implementation:
-    # its numerator is the registered HE/Masson intersection, while its
-    # denominator is the PAS cortex. The numerator was not clipped again by
-    # PAS_cortex in that implementation; preserving this detail is necessary
-    # for exact reproduction of the reported values.
-    inflammation_within_fibrosis = (
-        (he_mask == 2) & (masson_mask >= 7) & (masson_mask <= 9)
-    )
-    metric_4 = make_metric(
-        4,
-        "inflammation_within_fibrosis",
-        "Inflammation within fibrosis (H&E and Masson)",
-        np.count_nonzero(inflammation_within_fibrosis),
-        np.count_nonzero(inflammation_within_fibrosis),
-        np.count_nonzero(pas_cortex),
-        "count(HE==2 & MASSON in {7,8,9}) / count(PAS in {1..9})",
-    )
-
-    # Metric 5: HE inflammation fraction inside the PAS-defined cortex.
-    he_inflammation_in_pas_cortex = (he_mask == 2) & pas_cortex
-    he_components_in_pas_cortex = (
-        (he_mask >= 1) & (he_mask <= 6) & pas_cortex
-    )
-    metric_5 = make_metric(
-        5,
-        "interstitial_inflammation",
-        "Interstitial inflammation (H&E)",
-        np.count_nonzero(he_inflammation_in_pas_cortex),
-        np.count_nonzero(he_inflammation_in_pas_cortex),
-        np.count_nonzero(he_components_in_pas_cortex),
-        "count(HE==2 & PAS_cortex) / count(HE in {1..6} & PAS_cortex)",
-    )
-
-    return [metric_1, metric_2, metric_3, metric_4, metric_5]
+    return [
+        make_metric(
+            1, "acute_tubular_injury", "Acute tubular injury (PAS)",
+            acute_injury, acute_injury, cortical_tubule_pixels,
+            "count(PAS==4) / count(PAS in {1,2,3,4})",
+        ),
+        make_metric(
+            2, "chronic_tubular_atrophy", "Chronic tubular atrophy (PAS)",
+            tubular_atrophy, tubular_atrophy, cortical_tubule_pixels,
+            "count(PAS==3) / count(PAS in {1,2,3,4})",
+        ),
+        make_metric(
+            3, "interstitial_fibrosis", "Interstitial fibrosis (Masson, severity weighted)",
+            mild + moderate + severe, weighted_fibrosis, cortex_pixels,
+            "(0.25*count(MASSON==7 & PAS_cortex) + 0.50*count(MASSON==8 & PAS_cortex) "
+            "+ 0.75*count(MASSON==9 & PAS_cortex)) / count(PAS_cortex)",
+        ),
+        make_metric(
+            4, "inflammation_within_fibrosis", "Inflammation within fibrosis (H&E and Masson)",
+            within, within, cortex_pixels,
+            "count(HE==2 & MASSON in {7,8,9} & PAS_cortex) / count(PAS_cortex)",
+        ),
+        make_metric(
+            5, "interstitial_inflammation", "Interstitial inflammation (H&E)",
+            total, total, cortex_pixels,
+            "count(HE==2 & PAS_cortex) / count(PAS_cortex)",
+        ),
+        make_metric(
+            6, "inflammation_outside_fibrosis", "Inflammation outside fibrosis (H&E and Masson)",
+            outside, outside, cortex_pixels,
+            "(count(HE==2 & PAS_cortex) - count(HE==2 & MASSON in {7,8,9} & PAS_cortex)) / count(PAS_cortex)",
+        ),
+    ]
 
 
 def process_case(case_dir):

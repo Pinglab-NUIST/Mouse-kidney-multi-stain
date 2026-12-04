@@ -1,6 +1,6 @@
 # Reproducible metric quantification example
 
-This folder is a self-contained, real-case example showing how the five reported tubulointerstitial-lesion metrics are calculated **after** H&E, PAS, and Masson segmentation masks have been fused, postprocessed, and registered to one PAS reference grid.
+This folder is a self-contained, real-case example showing how the six manuscript tubulointerstitial-lesion indices are calculated **after** H&E, PAS, and Masson segmentation masks have been fused, postprocessed, and registered to one PAS reference grid.
 
 It intentionally starts after biopsy/section extraction, whole-slide inference, and registration. The three full-resolution registered JPGs provide visual context; the three lossless label PNGs are the only inputs used by the calculation.
 
@@ -15,7 +15,7 @@ pip install numpy Pillow
 python calculate_metrics.py
 ```
 
-The script writes `calculated_metrics.csv`, checks every count and value against `expected_metrics.csv`, and prints the five ratios. Existing output is not overwritten unless `OVERWRITE=True` is set at the top of the script.
+The script writes `calculated_metrics.csv`, checks every count and value against `expected_metrics.csv`, and prints the six ratios. Existing output is not overwritten unless `OVERWRITE=True` is set at the top of the script.
 
 Expected rounded ratios:
 
@@ -23,9 +23,10 @@ Expected rounded ratios:
 |---|---:|---:|
 | Acute tubular injury | 0.002685 | 0.268496% |
 | Chronic tubular atrophy | 0.118313 | 11.831294% |
-| Interstitial fibrosis, severity weighted | 0.113704 | 11.370428% |
-| Inflammation within fibrosis | 0.104036 | 10.403642% |
-| Interstitial inflammation | 0.243193 | 24.319281% |
+| Interstitial fibrosis, severity weighted | 0.110499 | 11.049945% |
+| Inflammation within fibrosis | 0.103720 | 10.371960% |
+| Interstitial inflammation | 0.226866 | 22.686633% |
+| Inflammation outside fibrosis | 0.123147 | 12.314674% |
 
 ## Included data
 
@@ -68,10 +69,11 @@ Let `PAS_cortex = PAS in {1..9}`.
 |---:|---|---|
 | 1 | Acute tubular injury | `count(PAS==4) / count(PAS in {1,2,3,4})` |
 | 2 | Chronic tubular atrophy | `count(PAS==3) / count(PAS in {1,2,3,4})` |
-| 3 | Interstitial fibrosis | `(0.25×count(Masson==7 & PAS_cortex) + 0.50×count(Masson==8 & PAS_cortex) + 0.75×count(Masson==9 & PAS_cortex)) / count(Masson in {1..11} & PAS_cortex)` |
-| 4 | Inflammation within fibrosis | `count(HE==2 & Masson in {7,8,9}) / count(PAS_cortex)` |
-| 5 | Interstitial inflammation | `count(HE==2 & PAS_cortex) / count(HE in {1..6} & PAS_cortex)` |
+| 3 | Interstitial fibrosis | `(0.25×count(Masson==7 & PAS_cortex) + 0.50×count(Masson==8 & PAS_cortex) + 0.75×count(Masson==9 & PAS_cortex)) / count(PAS_cortex)` |
+| 4 | Inflammation within fibrosis | `count(HE==2 & Masson in {7,8,9} & PAS_cortex) / count(PAS_cortex)` |
+| 5 | Interstitial inflammation | `count(HE==2 & PAS_cortex) / count(PAS_cortex)` |
+| 6 | Inflammation outside fibrosis | `(cortical inflammation pixels − cortical inflammation/fibrosis overlap pixels) / count(PAS_cortex)` |
 
-Metric 4 deliberately preserves the reported implementation: its registered H&E/Masson numerator was not clipped a second time by `PAS_cortex`. This detail is required to reproduce the reported value exactly.
+The manuscript equations on pages 5–6 use total cortical area for indices 3–6. Here that area is the PAS reference cortex. In this case, 1,617,586 cortical H&E inflammation pixels split into 739,534 inside the detected fibrosis mask and 878,052 outside it. All three fractions use the same 7,130,128 cortical pixels. The earlier example and expected values are available in [revision 083561d](https://github.com/Pinglab-NUIST/Mouse-kidney-multi-stain/tree/083561d41ad82bb5c0352f2d70b70ed59f4da7b0/metric-quantification).
 
 All ratios are calculated on one registered pixel grid. Multiplying numerator and denominator counts by the same pixel area would cancel and therefore does not change the ratios.
